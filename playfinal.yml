@@ -1,0 +1,35 @@
+---
+- name: Ejecutar stored procedure con community.mssql
+  hosts: localhost
+  gather_facts: no
+  vars_prompt:
+    - name: fecha
+      prompt: "Ingrese la fecha que desea consultar"
+      private: false
+
+  tasks:
+    - name: Almacenar la fecha dinamicamente
+      ansible.builtin.set_fact:
+        fecha_actual: "{{ lookup('ansible.builtin.pipe','date +%Y-%d-%m') }}"
+        
+
+    - name: Ejecutar stored procedure
+      community.general.mssql_script:
+        login_host: "{{ sql_server_host }}"
+        login_port: "{{ sql_server_port }}"
+        login_user: "{{ sql_server_user }}"
+        login_password: "{{ sql_server_pass }}"
+        db: "{{ sql_server_db }}"
+        script: |
+          Exec dbo.spProcesoParametros 
+          @valor1 = %(param01)s,
+          @valor2 = %(param02)s,
+          @valorfecha = %(param03)s,
+          @valorbit = %(param04)s
+        params:
+          param01: "{{ fecha_actual }}"
+          param02: "{{ sp_param02 }}"
+          param03: "{{ sp_param03 }}" 
+          param04: "{{ sp_param04 }}"
+      register: sp_results
+
